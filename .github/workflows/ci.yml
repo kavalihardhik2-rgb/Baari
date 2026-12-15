@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Test on Postgres
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      - name: Build the production image
+        run: docker build -t baari .
+      - name: Start it and check that it answers
+        run: |
+          docker run -d --name baari --network host -e DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres baari
+          curl --fail --silent --show-error --retry 15 --retry-delay 1 --retry-all-errors http://localhost:3000/healthz
+          curl --fail --silent --show-error http://localhost:3000/ | grep -q '<title>Baari</title>'
+      - if: failure()
+        run: docker logs baari || true

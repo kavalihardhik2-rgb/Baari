@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: baari
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        sync: false # Render asks for this when you deploy

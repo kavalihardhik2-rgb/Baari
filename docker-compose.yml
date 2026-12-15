@@ -1,0 +1,22 @@
+# Production image plus Postgres, for trying the real setup on one machine: docker compose up --build
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgres://baari:baari@db:5432/baari
+    depends_on:
+      db: { condition: service_healthy }
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: baari
+      POSTGRES_PASSWORD: baari
+      POSTGRES_DB: baari
+    volumes: ["data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U baari"]
+      interval: 3s
+      retries: 10
+volumes:
+  data:
